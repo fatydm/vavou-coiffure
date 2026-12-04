@@ -187,7 +187,7 @@ function switchView(viewName) {
   document.querySelectorAll(".view").forEach((view) => view.classList.remove("active"));
   document.querySelectorAll(".view-button").forEach((button) => button.classList.remove("active"));
   document.querySelector(`#${viewName}View`).classList.add("active");
-  document.querySelector(`[data-view="${viewName}"]`).classList.add("active");
+  document.querySelector(`.view-button[data-view="${viewName}"]`).classList.add("active");
   if (viewName === "manager") renderReservations();
 }
 
@@ -414,6 +414,159 @@ document.querySelectorAll(".view-button").forEach((button) => {
   button.addEventListener("click", () => switchView(button.dataset.view));
 });
 
+document.querySelectorAll(".home-button").forEach((button) => {
+  button.addEventListener("click", () => switchView(button.dataset.view));
+});
+
+const salonCarousel = document.querySelector("#salonCarousel");
+const salonSlides = Array.from(salonCarousel.querySelectorAll(".salon-slide"));
+const carouselDots = Array.from(salonCarousel.querySelectorAll(".carousel-dot"));
+let activeSalonSlide = 0;
+
+function showSalonSlide(index) {
+  activeSalonSlide = (index + salonSlides.length) % salonSlides.length;
+  salonSlides.forEach((slide, slideIndex) => {
+    const isActive = slideIndex === activeSalonSlide;
+    slide.classList.toggle("active", isActive);
+    slide.setAttribute("aria-hidden", String(!isActive));
+    carouselDots[slideIndex].classList.toggle("active", isActive);
+    carouselDots[slideIndex].setAttribute("aria-pressed", String(isActive));
+  });
+}
+
+salonCarousel.addEventListener("click", (event) => {
+  const stepButton = event.target.closest("[data-carousel-step]");
+  if (stepButton) {
+    showSalonSlide(activeSalonSlide + Number(stepButton.dataset.carouselStep));
+    return;
+  }
+
+  const dot = event.target.closest("[data-carousel-index]");
+  if (dot) showSalonSlide(Number(dot.dataset.carouselIndex));
+});
+
+const reviewsMessage = document.querySelector("#reviewsMessage");
+const reviewsContent = document.querySelector("#reviewsContent");
+const reviewsOverview = document.querySelector("#reviewsOverview");
+const reviewsCarousel = document.querySelector("#reviewsCarousel");
+const reviewTrack = document.querySelector("#reviewTrack");
+const reviewDots = document.querySelector("#reviewDots");
+let activeReview = 0;
+
+function showReview(index) {
+  const cards = Array.from(reviewTrack.querySelectorAll(".review-card"));
+  const dots = Array.from(reviewDots.querySelectorAll(".carousel-dot"));
+  activeReview = (index + cards.length) % cards.length;
+  cards.forEach((card, cardIndex) => {
+    const isActive = cardIndex === activeReview;
+    card.classList.toggle("active", isActive);
+    card.setAttribute("aria-hidden", String(!isActive));
+    dots[cardIndex].classList.toggle("active", isActive);
+    dots[cardIndex].setAttribute("aria-pressed", String(isActive));
+  });
+}
+
+function renderReviews(result) {
+  if (!Array.isArray(result.reviews) || !Number.isInteger(result.total) || result.total !== result.reviews.length) {
+    throw new Error("La liste des avis reçue est invalide.");
+  }
+
+  if (!result.reviews.length) {
+    reviewsMessage.textContent = "Les avis de nos clients apparaîtront ici après approbation.";
+    return;
+  }
+
+  if (!Number.isFinite(result.average) || result.average < 1 || result.average > 5) {
+    throw new Error("La note moyenne reçue est invalide.");
+  }
+
+  reviewsOverview.replaceChildren();
+  const average = document.createElement("strong");
+  average.className = "reviews-average";
+  average.textContent = result.average.toFixed(1);
+  const stars = document.createElement("span");
+  stars.className = "reviews-stars";
+  stars.setAttribute("role", "img");
+  stars.setAttribute("aria-label", `Note moyenne de ${result.average} sur 5`);
+  stars.textContent = "★★★★★";
+  const count = document.createElement("span");
+  count.className = "reviews-count";
+  count.textContent = `${result.total} avis approuvé${result.total > 1 ? "s" : ""}`;
+  reviewsOverview.append(average, stars, count);
+
+  const cards = result.reviews.map((review) => {
+    if (!review || typeof review.name !== "string"
+      || !Number.isInteger(review.rating) || review.rating < 1 || review.rating > 5
+      || typeof review.comment !== "string" || typeof review.date !== "string") {
+      throw new Error("Un avis reçu est invalide.");
+    }
+
+    const card = document.createElement("article");
+    card.className = "review-card";
+    card.setAttribute("aria-hidden", "true");
+    const reviewStars = document.createElement("div");
+    reviewStars.className = "review-stars";
+    reviewStars.setAttribute("role", "img");
+    reviewStars.setAttribute("aria-label", `Note de ${review.rating} sur 5`);
+    reviewStars.textContent = `${"★".repeat(review.rating)}${"☆".repeat(5 - review.rating)}`;
+    const comment = document.createElement("blockquote");
+    comment.className = "review-comment";
+    comment.textContent = `« ${review.comment} »`;
+    const author = document.createElement("div");
+    author.className = "review-author";
+    const name = document.createElement("span");
+    name.textContent = review.name;
+    const date = document.createElement("time");
+    date.className = "review-date";
+    date.dateTime = review.date;
+    const parsedDate = new Date(`${review.date}T12:00:00`);
+    date.textContent = Number.isNaN(parsedDate.getTime())
+      ? review.date
+      : new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" }).format(parsedDate);
+    author.append(name, date);
+    card.append(reviewStars, comment, author);
+    return card;
+  });
+
+  reviewTrack.replaceChildren(...cards);
+  reviewDots.replaceChildren(...cards.map((_, index) => {
+    const dot = document.createElement("button");
+    dot.className = `carousel-dot${index === 0 ? " active" : ""}`;
+    dot.type = "button";
+    dot.dataset.reviewIndex = String(index);
+    dot.setAttribute("aria-label", `Afficher l’avis ${index + 1}`);
+    dot.setAttribute("aria-pressed", String(index === 0));
+    return dot;
+  }));
+  reviewsMessage.hidden = true;
+  reviewsContent.hidden = false;
+  showReview(0);
+}
+
+reviewsCarousel.addEventListener("click", (event) => {
+  const stepButton = event.target.closest("[data-review-step]");
+  if (stepButton) {
+    showReview(activeReview + Number(stepButton.dataset.reviewStep));
+    return;
+  }
+
+  const dot = event.target.closest("[data-review-index]");
+  if (dot) showReview(Number(dot.dataset.reviewIndex));
+});
+
+async function loadReviews() {
+  try {
+    const response = await fetch("/api/reviews");
+    const result = await response.json().catch(() => null);
+    if (!response.ok) {
+      throw new Error(result?.message || "Les avis ne peuvent pas être chargés pour le moment.");
+    }
+    renderReviews(result);
+  } catch (error) {
+    reviewsMessage.textContent = error.message || "Les avis ne peuvent pas être chargés pour le moment.";
+  }
+}
+
 document.querySelectorAll(".filter-tab").forEach((button) => {
   button.addEventListener("click", () => {
     state.filter = button.dataset.filter;
@@ -425,3 +578,4 @@ document.querySelectorAll(".filter-tab").forEach((button) => {
 
 document.querySelector("#newBookingButton").addEventListener("click", () => switchView("client"));
 bookingForm.addEventListener("submit", createReservation);
+loadReviews();

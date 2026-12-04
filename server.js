@@ -1,6 +1,7 @@
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
+const { createReviewsHandler } = require("./reviews");
 
 const ROOT = __dirname;
 const MAX_BODY_BYTES = 10 * 1024;
@@ -270,9 +271,16 @@ function createServer(options = {}) {
     apiKey: options.apiKey ?? process.env.MAKE_BOOKING_API_KEY,
     fetchImpl: options.fetchImpl ?? fetch
   };
+  const reviewsHandler = createReviewsHandler({
+    token: options.airtableToken,
+    baseId: options.airtableBaseId,
+    tableId: options.airtableReviewsTableId,
+    fetchImpl: options.airtableFetchImpl ?? fetch
+  });
 
   return http.createServer((request, response) => {
     const pathname = new URL(request.url, "http://localhost").pathname;
+    if (pathname === "/api/reviews") return reviewsHandler(request, response);
     if (pathname === "/api/reservations") {
       if (request.method !== "POST") {
         response.writeHead(405, { Allow: "POST" });
