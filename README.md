@@ -1,4 +1,16 @@
-# vavou-coiffure
+# Vavou Coiffure · Réservation en ligne
+
+[Démo sans compte](https://vavou-demo-faty.vercel.app/) · [Étude de cas](https://fatydm.github.io/fatydm.portfolio/projets/vavou/)
+
+Un salon peut recevoir une demande sans avoir encore validé le créneau. J’ai donc prévu deux réponses dans l’interface. Seule une confirmation accompagnée d’une référence permet d’annoncer un rendez-vous confirmé.
+
+**Dans la démo**, choisissez une prestation et un horaire, puis comparez les deux réponses du salon. La simulation ne crée aucun rendez-vous et n’envoie aucun message.
+
+## Du formulaire au salon
+
+J’ai relié le formulaire JavaScript à une fonction Node.js qui vérifie le prix et la durée de la prestation avant l’envoi à Make. Pour les avis, l’affichage dépend de l’accord du client et de l’approbation du salon.
+
+[Lire les tests de réservation](./server.test.js) · [Lire les tests des avis](./reviews.test.js)
 
 ## Déploiement Vercel
 
